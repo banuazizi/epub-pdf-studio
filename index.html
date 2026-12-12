@@ -8,9 +8,9 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<meta name="app-version" content="3.1">
-<meta name="app-build" content="3.1.12-2026">
-<title>Offline EPUB & MOBI to PDF Converter Studio v3.1</title>
+<meta name="app-version" content="3.2">
+<meta name="app-build" content="3.2.12-2026">
+<title>Offline EPUB & MOBI to PDF Converter Studio v3.2</title>
 <style>
   :root {
     /* Emoji size — change this one value to resize every emoji in the app */
@@ -242,6 +242,7 @@
   .pending-bar { display:none; position:fixed; left:50%; bottom:14px; transform:translateX(-50%); z-index:70; background:var(--accent); color:var(--accent-ink);
     padding:.5rem .6rem .5rem .9rem; border-radius:999px; box-shadow:0 8px 24px rgba(0,0,0,.4); font-size:.8rem; font-weight:700; align-items:center; gap:.5rem; max-width:calc(100vw - 20px); }
   .pending-bar.show { display:flex; }
+  .update-bar { top:14px; bottom:auto; }
   .pending-bar button { border:none; border-radius:999px; padding:.4rem .75rem; font-weight:800; font-size:.76rem; cursor:pointer; background:var(--accent-ink); color:var(--accent); }
   .menu-wrap { position:relative; }
   .menu-pop { display:none; position:fixed; left:50%; top:16%; transform:translateX(-50%); width:min(380px,calc(100vw - 24px)); z-index:80; background:var(--panel); border:1px solid var(--border);
@@ -601,6 +602,7 @@
     </div>
   </div>
 
+<div class="pending-bar update-bar" id="updateBar" role="alert"><span class="em">🔄</span><span id="updateMsg">New version available</span><button id="btnUpdateLater">Later</button><button id="btnUpdateNow">Update now</button></div>
 <div class="pending-bar" id="pendingBar" role="status"><span class="em">✏️</span><span>Changes ready</span><button id="btnGoPreview">👁️ Preview</button><button id="btnApplyPending">▶ Apply</button></div>
 <script>
 /**
@@ -619,7 +621,7 @@ const $ = (id) => document.getElementById(id);
 const root = document.documentElement;
 
 // ---- Version info — bump on EVERY change (also rename the file to match) ----
-const APP = { version: '3.1', build: '3.1.12-2026', date: '12 Dec 2026' };
+const APP = { version: '3.2', build: '3.2.12-2026', date: '12 Dec 2026' };
 
 const PAGE_DIMENSIONS = {
   A4:      { name: 'A4',      width: 595.28, height: 841.89 },
@@ -2820,6 +2822,46 @@ window.addEventListener('DOMContentLoaded', async () => {
   // PWA: offline cache + "Share to this app" intake (only when served over http/https)
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
+
+    // Update check: compare the running build with the one on the server and offer a one-tap update
+    let updateShown = false;
+    const checkForUpdate = async () => {
+      if (updateShown || !navigator.onLine) return;
+      try {
+        const r = await fetch('index.html?check=' + Date.now(), { cache: 'no-store' });
+        if (!r.ok) return;
+        const m = (await r.text()).match(/const APP = \{ version: '([^']+)', build: '([^']+)'/);
+        if (m && (m[1] !== APP.version || m[2] !== APP.build)) {
+          updateShown = true;
+          $('updateMsg').textContent = `New version v${m[1]} is available — the app restarts to install it`;
+          $('updateBar').classList.add('show');
+        }
+      } catch (e) {}
+    };
+    $('btnUpdateLater').addEventListener('click', () => $('updateBar').classList.remove('show'));
+    $('btnUpdateNow').addEventListener('click', async () => {
+      $('updateMsg').textContent = 'Installing the update…';
+      let done = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => { if (!done) { done = true; location.reload(); } });
+      try {
+        const reg = await navigator.serviceWorker.getRegistration();
+        if (reg) {
+          await reg.update();
+          const poke = () => { if (reg.waiting) reg.waiting.postMessage('SKIP_WAITING'); };
+          poke();
+          if (reg.installing) reg.installing.addEventListener('statechange', poke);
+        }
+      } catch (e) {}
+      // Fallback (e.g. service-worker file unchanged): clear the saved copy and reload from the network
+      setTimeout(async () => {
+        if (done) return;
+        done = true;
+        try { for (const k of await caches.keys()) if (k.startsWith('studio-app-')) await caches.delete(k); } catch (e) {}
+        location.reload();
+      }, 4000);
+    });
+    setTimeout(checkForUpdate, 3000);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkForUpdate(); });
   }
   if (new URLSearchParams(location.search).has('shared') && window.caches) {
     try {
