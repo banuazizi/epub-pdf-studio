@@ -8,9 +8,9 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<meta name="app-version" content="3.2">
-<meta name="app-build" content="3.2.12-2026">
-<title>Offline EPUB & MOBI to PDF Converter Studio v3.2</title>
+<meta name="app-version" content="3.3">
+<meta name="app-build" content="3.3.12-2026">
+<title>Offline EPUB & MOBI to PDF Converter Studio v3.3</title>
 <style>
   :root {
     /* Emoji size — change this one value to resize every emoji in the app */
@@ -243,6 +243,23 @@
     padding:.5rem .6rem .5rem .9rem; border-radius:999px; box-shadow:0 8px 24px rgba(0,0,0,.4); font-size:.8rem; font-weight:700; align-items:center; gap:.5rem; max-width:calc(100vw - 20px); }
   .pending-bar.show { display:flex; }
   .update-bar { top:14px; bottom:auto; }
+  .font-pick { display:flex; align-items:center; justify-content:space-between; gap:.5rem; text-align:left; cursor:pointer; min-height:42px; }
+  .font-pick .chev { color:var(--muted); }
+  .font-sample { margin-top:.4rem; padding:.5rem .65rem; border:1px dashed var(--border); border-radius:6px; font-size:1rem; line-height:1.35; color:var(--text); background:var(--panel-2); }
+  .font-sheet { display:none; position:fixed; inset:0; z-index:90; background:rgba(0,0,0,.6); align-items:flex-end; justify-content:center; }
+  .font-sheet.open { display:flex; }
+  .font-card { width:min(560px,100%); max-height:86vh; background:var(--panel); border:1px solid var(--border); border-radius:16px 16px 0 0; display:flex; flex-direction:column; overflow:hidden; box-shadow:var(--shadow); }
+  .font-card-head { display:flex; align-items:center; gap:.6rem; padding:.7rem .9rem; border-bottom:1px solid var(--border); background:var(--panel-2); font-weight:700; }
+  .font-card-head input { flex:1; min-width:0; padding:.45rem .65rem; border-radius:8px; border:1px solid var(--border); background:var(--panel); color:var(--text); font-size:16px; outline:none; }
+  .font-list { overflow-y:auto; flex:1; min-height:0; }
+  .font-group { position:sticky; top:0; z-index:1; font-size:.68rem; font-weight:800; text-transform:uppercase; letter-spacing:.07em; color:var(--accent); padding:.45rem 1rem .3rem; background:var(--panel-2); border-bottom:1px solid var(--border); }
+  .font-row { display:flex; align-items:center; justify-content:space-between; gap:.8rem; width:100%; padding:.62rem 1rem; border:0; border-bottom:1px solid var(--border); background:transparent; color:var(--text); text-align:left; cursor:pointer; font-size:1.15rem; line-height:1.25; }
+  .font-row:active { background:color-mix(in srgb,var(--accent) 14%,transparent); }
+  .font-row .nm { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .font-row .rd { width:20px; height:20px; flex-shrink:0; border-radius:50%; border:2px solid var(--muted); }
+  .font-row.on .rd { border-color:var(--accent); background:radial-gradient(circle,var(--accent) 42%,transparent 48%); }
+  .font-row.off { opacity:.4; cursor:not-allowed; font-size:1rem; }
+  @media (min-width:700px) { .font-sheet { align-items:center; } .font-card { border-radius:16px; } }
   .pending-bar button { border:none; border-radius:999px; padding:.4rem .75rem; font-weight:800; font-size:.76rem; cursor:pointer; background:var(--accent-ink); color:var(--accent); }
   .menu-wrap { position:relative; }
   .menu-pop { display:none; position:fixed; left:50%; top:16%; transform:translateX(-50%); width:min(380px,calc(100vw - 24px)); z-index:80; background:var(--panel); border:1px solid var(--border);
@@ -464,7 +481,9 @@
           <div class="section-label"><span class="em">🔤</span> Typography</div>
           <div class="control-group">
             <label class="control-label" for="selFontFamily"><span class="lt"><span class="em">🅰️</span> Font Family</span></label>
-            <select id="selFontFamily" class="control-select"></select>
+            <select id="selFontFamily" class="control-select" style="display:none"></select>
+            <button type="button" id="fontPickBtn" class="control-select font-pick" aria-haspopup="dialog"><span id="fontPickName">Helvetica</span><span class="chev">▾</span></button>
+            <div class="font-sample" id="fontSample">The quick brown fox jumps over the lazy dog 0123456789</div>
             <input type="text" id="txtCustomFont" class="control-input" placeholder="Type any installed font name, e.g. Bookerly" style="display:none; margin-top:.35rem;">
             <div class="font-actions"><button class="btn btn-sm" id="btnScanFonts" style="display:none;"><span class="em">🔎</span> Scan all fonts on this device</button></div>
             <div class="hint">✅ Only fonts found on this device are offered. On a Samsung phone, pick “📱 Phone / system default” to follow the font set in Settings → Display → Font style. The preview, Vector Print and the Reading page use the real font; Direct .PDF can't embed device fonts, so it uses the closest standard PDF font.</div>
@@ -602,6 +621,12 @@
     </div>
   </div>
 
+<div class="font-sheet" id="fontSheet" role="dialog" aria-label="Choose a font">
+  <div class="font-card">
+    <div class="font-card-head"><span class="em">🅰️</span><input type="search" id="fontFilter" placeholder="Search fonts…"><button class="modal-x" id="fontClose" aria-label="Close">×</button></div>
+    <div class="font-list" id="fontList"></div>
+  </div>
+</div>
 <div class="pending-bar update-bar" id="updateBar" role="alert"><span class="em">🔄</span><span id="updateMsg">New version available</span><button id="btnUpdateLater">Later</button><button id="btnUpdateNow">Update now</button></div>
 <div class="pending-bar" id="pendingBar" role="status"><span class="em">✏️</span><span>Changes ready</span><button id="btnGoPreview">👁️ Preview</button><button id="btnApplyPending">▶ Apply</button></div>
 <script>
@@ -621,7 +646,7 @@ const $ = (id) => document.getElementById(id);
 const root = document.documentElement;
 
 // ---- Version info — bump on EVERY change (also rename the file to match) ----
-const APP = { version: '3.2', build: '3.2.12-2026', date: '12 Dec 2026' };
+const APP = { version: '3.3', build: '3.3.12-2026', date: '12 Dec 2026' };
 
 const PAGE_DIMENSIONS = {
   A4:      { name: 'A4',      width: 595.28, height: 841.89 },
@@ -1417,6 +1442,8 @@ const FONT_DEFS = [
 const FONT_MAP = Object.fromEntries(FONT_DEFS.map(([key, label, css, pdf, group]) => [key, { key, label, css, pdf, group }]));
 const FONT_GROUPS = { std: '⭐ Standard & recommended', sans: '🔤 Sans-serif', serif: '📖 Serif (book styles)', mono: '⌨️ Monospace', easy: '♿ Easy reading' };
 
+const shortFontLabel = (l) => l.replace(/\s+—.*$/, '').replace(/\s*\(.*\)$/, '');
+
 function guessFontClass(name) {
   const n = name.toLowerCase();
   if (/mono|courier|consolas|code|typewriter|terminal/.test(n)) return { generic: 'monospace', pdf: 'Courier' };
@@ -1455,7 +1482,7 @@ function buildFontSelect() {
     if (!items || !items.length) return;
     const og = document.createElement('optgroup');
     og.label = title;
-    items.forEach(([key, label]) => { const o = document.createElement('option'); o.value = key; o.textContent = label; if (disabled) o.disabled = true; og.appendChild(o); });
+    items.forEach(([key, label]) => { const o = document.createElement('option'); o.value = key; o.textContent = shortFontLabel(label); if (disabled) o.disabled = true; og.appendChild(o); });
     sel.appendChild(og);
   };
   Object.keys(FONT_GROUPS).forEach(g => addGroup(FONT_GROUPS[g], groups[g]));
@@ -1470,6 +1497,64 @@ function ensureFontOption(val) {
   const o = document.createElement('option');
   o.value = val; o.textContent = val.startsWith('local:') ? val.slice(6) : val;
   sel.appendChild(o);
+}
+
+// ---- Font picker: every row is one line, drawn in its own font, with a radio dot on the right ----
+const FONT_GROUP_TITLES = {
+  '⭐ Standard & recommended': '⭐ Standard — used as-is in Direct PDF',
+  '✏️ Your own': '✏️ Your own'
+};
+function renderFontList() {
+  const sel = $('selFontFamily'), list = $('fontList'), q = $('fontFilter').value.trim().toLowerCase();
+  list.innerHTML = '';
+  const addGroup = (title, opts) => {
+    const rows = opts.filter(o => !q || o.textContent.toLowerCase().includes(q));
+    if (!rows.length) return;
+    const h = document.createElement('div');
+    h.className = 'font-group';
+    h.textContent = FONT_GROUP_TITLES[title] || title;
+    list.appendChild(h);
+    rows.forEach(o => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'font-row' + (o.value === sel.value ? ' on' : '') + (o.disabled ? ' off' : '');
+      b.dataset.key = o.value;
+      if (o.disabled) b.disabled = true;
+      const nm = document.createElement('span');
+      nm.className = 'nm';
+      nm.textContent = o.textContent;
+      if (!o.disabled && o.value !== 'custom') nm.style.fontFamily = fontDef(o.value).css;
+      const rd = document.createElement('span');
+      rd.className = 'rd';
+      b.append(nm, rd);
+      b.addEventListener('click', () => {
+        sel.value = o.value;
+        sel.dispatchEvent(new Event('input', { bubbles: true }));
+        sel.dispatchEvent(new Event('change', { bubbles: true }));
+        closeFontSheet();
+      });
+      list.appendChild(b);
+    });
+  };
+  sel.querySelectorAll(':scope > optgroup').forEach(g => addGroup(g.label, [...g.children]));
+  const loose = [...sel.querySelectorAll(':scope > option')];
+  if (loose.length) addGroup('💾 Saved', loose);
+}
+function openFontSheet() {
+  $('fontFilter').value = '';
+  renderFontList();
+  $('fontSheet').classList.add('open');
+  const on = $('fontList').querySelector('.font-row.on');
+  if (on) on.scrollIntoView({ block: 'center' });
+}
+function closeFontSheet() { $('fontSheet').classList.remove('open'); }
+function refreshFontButton() {
+  const sel = $('selFontFamily');
+  const opt = sel.options[sel.selectedIndex];
+  const css = sel.value === 'custom' ? '' : fontDef(sel.value).css;
+  $('fontPickName').textContent = opt ? opt.textContent : 'Helvetica';
+  $('fontPickName').style.fontFamily = css;
+  $('fontSample').style.fontFamily = fontDef(sel.value).css;
 }
 
 function setMeasureFont(sizePt, fontFamily, isBold, isItalic) {
@@ -2556,6 +2641,7 @@ function syncControlLabels() {
   $('lblParaSpacing').textContent = `${$('numParaSpacing').value} pt`;
   $('lblImageScale').textContent = `${$('numImageScale').value}%`;
   $('txtCustomFont').style.display = $('selFontFamily').value === 'custom' ? '' : 'none';
+  refreshFontButton();
   $('customSizeRow').style.display = $('selPageSize').value === 'CUSTOM' ? '' : 'none';
 }
 
@@ -2696,6 +2782,14 @@ window.addEventListener('DOMContentLoaded', async () => {
     t.dispatchEvent(new Event('change', { bubbles: true }));
   }));
 
+  // Font picker sheet
+  $('fontPickBtn').addEventListener('click', openFontSheet);
+  $('fontClose').addEventListener('click', closeFontSheet);
+  $('fontSheet').addEventListener('click', (e) => { if (e.target === $('fontSheet')) closeFontSheet(); });
+  $('fontFilter').addEventListener('input', renderFontList);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeFontSheet(); });
+  $('txtCustomFont').addEventListener('input', refreshFontButton);
+
   // Fonts: custom name + optional full device scan
   $('btnScanFonts').addEventListener('click', async () => {
     try {
@@ -2707,6 +2801,7 @@ window.addEventListener('DOMContentLoaded', async () => {
       g.innerHTML = '';
       fams.forEach(f => { const o = document.createElement('option'); o.value = 'local:' + f; o.textContent = f; g.appendChild(o); });
       showToast(`🔎 Found ${fams.length} font families on this device`);
+      if ($('fontSheet').classList.contains('open')) renderFontList();
     } catch (e) { showToast('⚠️ This browser did not allow the font list — type a font name instead'); }
   });
 

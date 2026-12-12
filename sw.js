@@ -1,5 +1,5 @@
-// Offline EPUB & MOBI to PDF Studio — service worker (v3.2)
-const CACHE = 'studio-app-v3.2';
+// Offline EPUB & MOBI to PDF Studio — service worker (v3.3)
+const CACHE = 'studio-app-v3.3';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {

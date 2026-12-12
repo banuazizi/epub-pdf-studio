@@ -1,4 +1,4 @@
-# Offline EPUB & MOBI to PDF Studio — v3.2 (build 3.2.12-2026)
+# Offline EPUB & MOBI to PDF Studio — v3.3 (build 3.3.12-2026)
 
 Created by Amir Fard · Modified in Claude AI Sonnet 5.5
 
@@ -16,4 +16,4 @@ Open that address in Chrome or Samsung Internet → menu (⋮ or ≡) → "Insta
 After the first load it also works offline. Sharing an .epub/.mobi to "EPUB→PDF" from a file manager opens it directly.
 
 ## Updating
-Replace `index.html` (and bump `CACHE` in `sw.js`, e.g. `studio-app-v3.3`), commit. Installed apps show a "New version available — Update now" banner by themselves.
+Replace `index.html` (and bump `CACHE` in `sw.js`, e.g. `studio-app-v3.4`), commit. Installed apps show a "New version available — Update now" banner by themselves.
