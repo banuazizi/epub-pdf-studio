@@ -1,4 +1,4 @@
-# Offline EPUB & MOBI to PDF Studio — v2.9 (build 2.9.12-2026)
+# Offline EPUB & MOBI to PDF Studio — v3.0 (build 3.0.12-2026)
 
 Created by Amir Fard · Modified in Claude AI Sonnet 5.5
 
